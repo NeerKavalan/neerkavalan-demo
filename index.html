@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeerKavalan - Panchayat Water Monitoring</title>
+  <style>
+    :root {
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --bg: #f0f9ff;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --safe: #16a34a;
+      --warn: #d97706;
+      --danger: #dc2626;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 75px; }
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      padding: 18px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    header h1 { font-size: 1.25rem; font-weight: 700; }
+    header p { font-size: 0.78rem; opacity: 0.9; }
+    .badge-live {
+      background: rgba(255,255,255,0.2);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .container { max-width: 520px; margin: 0 auto; padding: 14px; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 10px rgba(2, 132, 199, 0.08);
+    }
+    .card h2 { font-size: 1rem; margin-bottom: 10px; color: var(--primary-dark); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+    }
+    .stat-val { font-size: 1.35rem; font-weight: 700; color: var(--primary); margin: 4px 0; }
+    .stat-label { font-size: 0.78rem; color: var(--muted); }
+    .status-pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 12px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #fff;
+      background: var(--safe);
+    }
+    .status-pill.warn { background: var(--warn); }
+    .status-pill.danger { background: var(--danger); }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 0.9rem;
+    }
+    .row:last-child { border-bottom: none; }
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    .btn:active { opacity: 0.9; }
+    .btn-outline {
+      background: #e0f2fe;
+      color: var(--primary-dark);
+    }
+    .qr-box {
+      border: 2px dashed var(--primary);
+      border-radius: 14px;
+      padding: 24px 16px;
+      text-align: center;
+      background: #f0f9ff;
+      margin-bottom: 12px;
+    }
+    .qr-icon { font-size: 2.5rem; margin-bottom: 8px; }
+    select, input, textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      margin-top: 6px;
+      margin-bottom: 10px;
+      font-size: 0.9rem;
+    }
+    .alert-item {
+      border-left: 4px solid var(--primary);
+      background: #f8fafc;
+      padding: 10px 12px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+    .alert-item.urgent { border-left-color: var(--danger); background: #fef2f2; }
+    .alert-time { font-size: 0.72rem; color: var(--muted); margin-top: 4px; }
+    nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 0;
+      z-index: 20;
+    }
+    nav button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+    }
+    nav button.active { color: var(--primary); }
+    nav button span { font-size: 1.2rem; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1>NeerKavalan</h1>
+      <p id="header-tank">Ward 4 Overhead Tank • ID: NK-TNK-04</p>
+    </div>
+    <div class="badge-live" id="system-status">● SAFE</div>
+  </header>
+
+  <div class="container">
+    <!-- TAB 1: LIVE DASHBOARD -->
+    <div id="tab-dashboard" class="page active">
+      <div class="card">
+        <h2>Live Water Quality & Sensors</h2>
+        <div class="grid-2">
+          <div class="stat-box">
+            <div class="stat-label">Tank Water Level</div>
+            <div class="stat-val" id="val-level">82%</div>
+            <span class="status-pill">Optimal</span>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">pH Level</div>
+            <div class="stat-val" id="val-ph">7.2</div>
+            <span class="status-pill" id="badge-ph">Safe (6.5–8.5)</span>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Turbidity (NTU)</div>
+            <div class="stat-val" id="val-turb">1.4</div>
+            <span class="status-pill" id="badge-turb">Clear Water</span>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">UV-C Purifier</div>
+            <div class="stat-val" id="val-uv">ON</div>
+            <span class="status-pill">99.9% Active</span>
+          </div>
+        </div>
+        <button class="btn btn-outline" onclick="simulateSensorReading()">Refresh Live Sensor Data</button>
+      </div>
+
+      <div class="card">
+        <h2>Tank Protection & Filtration</h2>
+        <div class="row">
+          <span>Sealed Top Lid & Insect Mesh</span>
+          <span class="status-pill" id="lid-status">Locked & Intact</span>
+        </div>
+        <div class="row">
+          <span>Pre-Filtration Sand & Carbon Unit</span>
+          <span class="status-pill">Healthy (94%)</span>
+        </div>
+        <div class="row">
+          <span>Auto-Flush / Bypass Valve</span>
+          <span class="status-pill" id="valve-status">Normal Supply</span>
+        </div>
+        <div class="row">
+          <span>Last Tank Cleaning Date</span>
+          <strong>02 Dec 2026</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: QR SCANNER & TANK VERIFICATION -->
+    <div id="tab-qr" class="page">
+      <div class="card">
+        <h2>Scan Panchayat Tank QR Code</h2>
+        <div class="qr-box">
+          <div class="qr-icon">[ QR ]</div>
+          <p style="font-size: 0.9rem; color: #334155;">Point camera at the QR board fixed on the Panchayat Overhead Tank to verify water safety.</p>
+        </div>
+        <label style="font-size: 0.85rem; font-weight: 600;">Select Tank / Simulate QR Scan:</label>
+        <select id="tank-selector" onchange="switchTank()">
+          <option value="NK-TNK-04">NK-TNK-04 — Ward 4 Main Overhead Tank</option>
+          <option value="NK-TNK-01">NK-TNK-01 — North Street Panchayat Tank</option>
+          <option value="NK-TNK-07">NK-TNK-07 — School Zone Overhead Tank</option>
+        </select>
+        <button class="btn" onclick="verifyTankQR()">Verify Tank Purity Certificate</button>
+      </div>
+
+      <div class="card" id="qr-result-card">
+        <h2>Verified Tank Record</h2>
+        <div class="row"><span>Tank ID</span><strong id="rec-id">NK-TNK-04</strong></div>
+        <div class="row"><span>Location</span><strong id="rec-loc">Ward 4 Main Overhead Tank</strong></div>
+        <div class="row"><span>Capacity</span><strong>30,000 Liters</strong></div>
+        <div class="row"><span>Next Scheduled Cleaning</span><strong>02 Jan 2027</strong></div>
+        <div class="row"><span>Water Safety Status</span><span class="status-pill">Approved for Drinking</span></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: ALERTS & CITIZEN REPORT -->
+    <div id="tab-alerts" class="page">
+      <div class="card">
+        <h2>Village Water Supply Notifications</h2>
+        <div id="alerts-list">
+          <div class="alert-item">
+            <strong>Morning Water Supply Active</strong>
+            <p style="font-size: 0.85rem; margin-top: 3px;">UV-C treated clean water released for Ward 4 (6:30 AM – 8:30 AM).</p>
+            <div class="alert-time">Today, 6:30 AM</div>
+          </div>
+          <div class="alert-item">
+            <strong>Filter & UV-C Self-Check Passed</strong>
+            <p style="font-size: 0.85rem; margin-top: 3px;">Turbidity 1.4 NTU, pH 7.2. All sensors normal.</p>
+            <div class="alert-time">Today, 6:00 AM</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Report Tank / Water Issue</h2>
+        <label style="font-size: 0.85rem; font-weight: 600;">Issue Type</label>
+        <select id="issue-type">
+          <option>Unsealed Lid / Damaged Mesh</option>
+          <option>Muddy or Cloudy Water</option>
+          <option>Pipe Leakage Near Tank</option>
+          <option>Water Supply Timing Delay</option>
+        </select>
+        <label style="font-size: 0.85rem; font-weight: 600;">Details</label>
+        <textarea id="issue-desc" rows="3" placeholder="Describe the issue briefly..."></textarea>
+        <button class="btn" onclick="submitReport()">Send Alert to Panchayat Office</button>
+      </div>
+    </div>
+  </div>
+
+  <nav>
+    <button class="active" onclick="openTab('dashboard', this)">
+      <span>💧</span>Monitor
+    </button>
+    <button onclick="openTab('qr', this)">
+      <span>📷</span>QR Scan
+    </button>
+    <button onclick="openTab('alerts', this)">
+      <span>🔔</span>Alerts
+    </button>
+  </nav>
+
+  <script>
+    const tankData = {
+      "NK-TNK-04": { loc: "Ward 4 Main Overhead Tank", level: "82%", ph: "7.2", turb: "1.4" },
+      "NK-TNK-01": { loc: "North Street Panchayat Tank", level: "68%", ph: "7.4", turb: "1.1" },
+      "NK-TNK-07": { loc: "School Zone Overhead Tank", level: "91%", ph: "7.0", turb: "0.9" }
+    };
+
+    function openTab(tabName, btn) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + tabName).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function switchTank() {
+      const id = document.getElementById('tank-selector').value;
+      const data = tankData[id];
+      document.getElementById('header-tank').innerText = `${data.loc} • ID: ${id}`;
+      document.getElementById('rec-id').innerText = id;
+      document.getElementById('rec-loc').innerText = data.loc;
+      document.getElementById('val-level').innerText = data.level;
+      document.getElementById('val-ph').innerText = data.ph;
+      document.getElementById('val-turb').innerText = data.turb;
+    }
+
+    function verifyTankQR() {
+      switchTank();
+      const id = document.getElementById('tank-selector').value;
+      alert("QR Verified Successfully!\nTank ID: " + id + "\nWater Quality: SAFE & UV-C TREATED");
+    }
+
+    function simulateSensorReading() {
+      const ph = (6.9 + Math.random() * 0.7).toFixed(1);
+      const turb = (0.8 + Math.random() * 1.1).toFixed(1);
+      const level = Math.floor(65 + Math.random() * 30) + "%";
+      document.getElementById('val-ph').innerText = ph;
+      document.getElementById('val-turb').innerText = turb;
+      document.getElementById('val-level').innerText = level;
+    }
+
+    function submitReport() {
+      const type = document.getElementById('issue-type').value;
+      const desc = document.getElementById('issue-desc').value.trim();
+      if (!desc) {
+        alert("Please enter brief details about the issue.");
+        return;
+      }
+      const list = document.getElementById('alerts-list');
+      const item = document.createElement('div');
+      item.className = 'alert-item urgent';
+      item.innerHTML = `<strong>Citizen Report: ${type}</strong>
+        <p style="font-size: 0.85rem; margin-top: 3px;">${desc}</p>
+        <div class="alert-time">Just now • Sent to Panchayat</div>`;
+      list.prepend(item);
+      document.getElementById('issue-desc').value = "";
+      alert("Complaint submitted! Notification sent to Panchayat Operator.");
+    }
+  </script>
+</body>
+            </html>
